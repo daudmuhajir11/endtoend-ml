@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>House Price Prediction - End-to-End ML</title>
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="/">
+                <i class="bi bi-code-slash me-2"></i>End-to-End ML
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/">Home</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" href="/predict-page">Predict</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/cluster-page">Cluster</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container my-5">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <!-- Header -->
+                <div class="text-center mb-4">
+                    <h1 class="fw-bold mb-3">
+                        <i class="bi bi-house-fill text-primary me-2"></i>
+                        House Price Prediction
+                    </h1>
+                    <p class="text-muted">Enter housing features to predict the price</p>
+                </div>
+
+                <!-- Prediction Form -->
+                <div class="card shadow-sm border-0">
+                    <div class="card-body p-4">
+                        <form id="predictForm">
+                            <div class="row">
+                                <!-- MedInc -->
+                                <div class="col-md-6 mb-3">
+                                    <label for="MedInc" class="form-label fw-bold">
+                                        <i class="bi bi-cash-stack text-success me-1"></i>
+                                        Median Income
+                                    </label>
+                                    <input type="number" step="0.01" class="form-control" id="MedInc" name="MedInc"
+                                        placeholder="e.g., 6.8" required>
+                                    <small class="text-muted">Median income in block (in $10,000)</small>
+                                </div>
+
+                                <!-- HouseAge -->
+                                <div class="col-md-6 mb-3">
+                                    <label for="HouseAge" class="form-label fw-bold">
+                                        <i class="bi bi-calendar-event text-info me-1"></i>
+                                        House Age
+                                    </label>
+                                    <input type="number" class="form-control" id="HouseAge" name="HouseAge"
+                                        placeholder="e.g., 27" required>
+                                    <small class="text-muted">Median house age in block (years)</small>
+                                </div>
+
+                                <!-- AveRooms -->
+                                <div class="col-md-6 mb-3">
+                                    <label for="AveRooms" class="form-label fw-bold">
+                                        <i class="bi bi-door-open text-primary me-1"></i>
+                                        Average Rooms
+                                    </label>
+                                    <input type="number" step="0.0001" class="form-control" id="AveRooms"
+                                        name="AveRooms" placeholder="e.g., 9.3333" required>
+                                    <small class="text-muted">Average number of rooms per household</small>
+                                </div>
+
+                                <!-- AveBedrms -->
+                                <div class="col-md-6 mb-3">
+                                    <label for="AveBedrms" class="form-label fw-bold">
+                                        <i class="bi bi-moon-fill text-dark me-1"></i>
+                                        Average Bedrooms
+                                    </label>
+                                    <input type="number" step="0.000001" class="form-control" id="AveBedrms"
+                                        name="AveBedrms" placeholder="e.g., 0.971880" required>
+                                    <small class="text-muted">Average number of bedrooms per household</small>
+                                </div>
+
+                                <!-- Population -->
+                                <div class="col-md-6 mb-3">
+                                    <label for="Population" class="form-label fw-bold">
+                                        <i class="bi bi-people-fill text-warning me-1"></i>
+                                        Population
+                                    </label>
+                                    <input type="number" class="form-control" id="Population" name="Population"
+                                        placeholder="e.g., 2401" required>
+                                    <small class="text-muted">Block population</small>
+                                </div>
+
+                                <!-- AveOccup -->
+                                <div class="col-md-6 mb-3">
+                                    <label for="AveOccup" class="form-label fw-bold">
+                                        <i class="bi bi-person-fill text-secondary me-1"></i>
+                                        Average Occupancy
+                                    </label>
+                                    <input type="number" step="0.1" class="form-control" id="AveOccup" name="AveOccup"
+                                        placeholder="e.g., 1.4" required>
+                                    <small class="text-muted">Average household occupancy</small>
+                                </div>
+
+                                <!-- Latitude -->
+                                <div class="col-md-6 mb-3">
+                                    <label for="Latitude" class="form-label fw-bold">
+                                        <i class="bi bi-geo-alt-fill text-danger me-1"></i>
+                                        Latitude
+                                    </label>
+                                    <input type="number" step="0.01" class="form-control" id="Latitude" name="Latitude"
+                                        placeholder="e.g., 34" required>
+                                    <small class="text-muted">Block latitude coordinate</small>
+                                </div>
+
+                                <!-- Longitude -->
+                                <div class="col-md-6 mb-3">
+                                    <label for="Longitude" class="form-label fw-bold">
+                                        <i class="bi bi-geo-fill text-danger me-1"></i>
+                                        Longitude
+                                    </label>
+                                    <input type="number" step="0.01" class="form-control" id="Longitude"
+                                        name="Longitude" placeholder="e.g., -100" required>
+                                    <small class="text-muted">Block longitude coordinate</small>
+                                </div>
+                            </div>
+
+                            <!-- Buttons -->
+                            <div class="d-flex gap-2 justify-content-end mt-4">
+                                <button type="button" class="btn btn-secondary" id="fillSampleBtn">
+                                    <i class="bi bi-file-earmark-fill me-1"></i>
+                                    Fill Sample Data
+                                </button>
+                                <button type="submit" class="btn btn-primary" id="predictBtn">
+                                    <i class="bi bi-graph-up me-1"></i>
+                                    Predict Price
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Result Card (Hidden by default) -->
+                <div id="resultCard" class="card shadow-sm border-0 mt-4" style="display: none;">
+                    <div class="card-body p-4">
+                        <h4 class="fw-bold mb-3 text-center">
+                            <i class="bi bi-check-circle-fill text-success me-2"></i>
+                            Prediction Result
+                        </h4>
+                        <div class="text-center">
+                            <div class="display-4 fw-bold text-primary mb-2" id="predictionResult">
+                                $0.00
+                            </div>
+                            <p class="text-muted mb-0">Predicted House Price (in $100,000)</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Error Alert (Hidden by default) -->
+                <div id="errorAlert" class="alert alert-danger mt-4" role="alert" style="display: none;">
+                    <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                    <span id="errorMessage"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-dark text-white text-center py-4 mt-5">
+        <div class="container">
+            <p class="mb-2">End-to-End ML - AI Powered Flask</p>
+            <p class="mb-0 text-white">
+                <i class="bi bi-code-slash"></i> Built with Flask, Bootstrap & Machine Learning <i
+                    class="bi bi-code-slash"></i>
+                <br />
+            </p>
+        </div>
+    </footer>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Prediction JavaScript -->
+    <script src="{{ url_for('static', filename='js/predict.js') }}"></script>
+</body>
+
+</html>

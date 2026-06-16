@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Clustering - End-to-End ML</title>
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        /* Custom purple color for Cluster 0 */
+        .bg-purple {
+            background-color: #6f42c1 !important;
+        }
+
+        .badge.bg-purple {
+            color: #fff !important;
+        }
+
+        .bg-purple.bg-opacity-10 {
+            background-color: rgba(111, 66, 193, 0.1) !important;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="/">
+                <i class="bi bi-code-slash me-2"></i>End-to-End ML
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/">Home</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/predict-page">Predict</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" href="/cluster-page">Cluster</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container my-5">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <!-- Header -->
+                <div class="text-center mb-4">
+                    <h1 class="fw-bold mb-3">
+                        <i class="bi bi-diagram-3-fill text-info me-2"></i>
+                        Customer Clustering
+                    </h1>
+                    <p class="text-muted">Segment your customers based on Age, Income & Spending Score</p>
+                </div>
+
+                <!-- Clustering Form -->
+                <div class="card shadow-sm border-0">
+                    <div class="card-body p-4">
+                        <form id="clusterForm">
+                            <div class="row">
+                                <!-- Age -->
+                                <div class="col-md-4 mb-3">
+                                    <label for="Age" class="form-label fw-bold">
+                                        <i class="bi bi-person-badge text-primary me-1"></i>
+                                        Age
+                                    </label>
+                                    <input type="number" class="form-control" id="Age" name="Age" placeholder="e.g., 28"
+                                        required min="1" max="120">
+                                    <small class="text-muted">Customer age (years)</small>
+                                </div>
+
+                                <!-- Annual Income -->
+                                <div class="col-md-4 mb-3">
+                                    <label for="AnnualIncome" class="form-label fw-bold">
+                                        <i class="bi bi-currency-dollar text-success me-1"></i>
+                                        Annual Income
+                                    </label>
+                                    <input type="number" class="form-control" id="AnnualIncome" name="AnnualIncome"
+                                        placeholder="e.g., 80" required min="0">
+                                    <small class="text-muted">Annual income (in $1000)</small>
+                                </div>
+
+                                <!-- Spending Score -->
+                                <div class="col-md-4 mb-3">
+                                    <label for="SpendingScore" class="form-label fw-bold">
+                                        <i class="bi bi-graph-up text-warning me-1"></i>
+                                        Spending Score
+                                    </label>
+                                    <input type="number" class="form-control" id="SpendingScore" name="SpendingScore"
+                                        placeholder="e.g., 20" required min="0" max="100">
+                                    <small class="text-muted">Spending score (1-100)</small>
+                                </div>
+                            </div>
+
+                            <!-- Buttons -->
+                            <div class="d-flex gap-2 justify-content-end mt-4 flex-wrap">
+                                <select class="form-select" id="clusterSampleSelect" style="width: auto;">
+                                    <option value="" selected>Select Cluster Sample</option>
+                                    <option value="0">Cluster 0 - Careful Spenders</option>
+                                    <option value="1">Cluster 1 - Target (VIP)</option>
+                                    <option value="2">Cluster 2 - Sensible</option>
+                                    <option value="3">Cluster 3 - Potential</option>
+                                </select>
+                                <button type="submit" class="btn btn-info" id="clusterBtn">
+                                    <i class="bi bi-diagram-3 me-1"></i>
+                                    Find Cluster
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Result Card (Hidden by default) -->
+                <div id="resultCard" class="card shadow-sm border-0 mt-4" style="display: none;">
+                    <div class="card-body p-4">
+                        <h4 class="fw-bold mb-3 text-center">
+                            <i class="bi bi-check-circle-fill text-success me-2"></i>
+                            Clustering Result
+                        </h4>
+                        <div class="text-center">
+                            <div class="mb-3">
+                                <span class="badge rounded-pill fs-3 px-4 py-3" id="clusterBadge">
+                                    Cluster 0
+                                </span>
+                            </div>
+                            <p class="text-muted mb-3">Customer Segment Classification</p>
+                            <div id="clusterDescription" class="alert alert-info">
+                                <p class="mb-0" id="clusterDescText"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Error Alert (Hidden by default) -->
+                <div id="errorAlert" class="alert alert-danger mt-4" role="alert" style="display: none;">
+                    <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                    <span id="errorMessage"></span>
+                </div>
+
+                <!-- Cluster Info Section -->
+                <div class="card shadow-sm border-0 mt-4">
+                    <div class="card-body p-4">
+                        <h5 class="fw-bold mb-3">
+                            <i class="bi bi-info-circle-fill text-info me-2"></i>
+                            Customer Segments (Based on K-Means Clustering)
+                        </h5>
+                        <div class="row g-3">
+                            <div class="col-md-6 col-lg-3">
+                                <div class="p-3 bg-purple bg-opacity-10 rounded">
+                                    <div class="d-flex align-items-center mb-2">
+                                        <span class="badge bg-purple me-2">Cluster 0</span>
+                                        <h6 class="mb-0 fw-bold small">Careful Spenders</h6>
+                                    </div>
+                                    <p class="small text-muted mb-0">Low-Medium income, Low-Medium spending</p>
+                                </div>
+                            </div>
+                            <div class="col-md-6 col-lg-3">
+                                <div class="p-3 bg-primary bg-opacity-10 rounded">
+                                    <div class="d-flex align-items-center mb-2">
+                                        <span class="badge bg-primary me-2">Cluster 1</span>
+                                        <h6 class="mb-0 fw-bold small">Target (VIP)</h6>
+                                    </div>
+                                    <p class="small text-muted mb-0">High income, High spending</p>
+                                </div>
+                            </div>
+                            <div class="col-md-6 col-lg-3">
+                                <div class="p-3 bg-success bg-opacity-10 rounded">
+                                    <div class="d-flex align-items-center mb-2">
+                                        <span class="badge bg-success me-2">Cluster 2</span>
+                                        <h6 class="mb-0 fw-bold small">Sensible</h6>
+                                    </div>
+                                    <p class="small text-muted mb-0">Low-Medium income, High spending</p>
+                                </div>
+                            </div>
+                            <div class="col-md-6 col-lg-3">
+                                <div class="p-3 bg-warning bg-opacity-10 rounded">
+                                    <div class="d-flex align-items-center mb-2">
+                                        <span class="badge bg-warning me-2">Cluster 3</span>
+                                        <h6 class="mb-0 fw-bold small">Potential</h6>
+                                    </div>
+                                    <p class="small text-muted mb-0">High income, Low spending</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Clustering Visualization -->
+                        <div class="mt-4 text-center">
+                            <h6 class="fw-bold mb-3">
+                                <i class="bi bi-graph-up me-2"></i>
+                                K-Means Clustering Visualization
+                            </h6>
+                            <div class="bg-white p-3 rounded border">
+                                <img src="{{ url_for('static', filename='img/cluster_visualization.png') }}"
+                                    alt="Customer Segmentation - K-Means Clustering" class="img-fluid rounded shadow-sm"
+                                    style="max-width: 100%; height: auto;">
+                            </div>
+                            <p class="small text-muted mt-2 mb-0">
+                                <i class="bi bi-info-circle me-1"></i>
+                                Visual representation of customer segments based on Annual Income and Spending Score
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-dark text-white text-center py-4 mt-5">
+        <div class="container">
+            <p class="mb-2">AI Powered Flask</p>
+            <p class="mb-0 text-white">
+                <i class="bi bi-code-slash"></i> Built with Flask, Bootstrap & Machine Learning <i
+                    class="bi bi-code-slash"></i>
+                <br />
+            </p>
+        </div>
+    </footer>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Clustering JavaScript -->
+    <script src="{{ url_for('static', filename='js/cluster.js') }}"></script>
+</body>
+
+</html>
